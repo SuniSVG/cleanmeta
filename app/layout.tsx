@@ -21,7 +21,7 @@ const plusJakarta = Plus_Jakarta_Sans({
 });
 
 const dmSans = DM_Sans({
-  subsets: ['latin', 'vietnamese'],
+  subsets: ['latin', 'latin-ext'],
   variable: '--font-sans-custom',
   display: 'swap',
 });
