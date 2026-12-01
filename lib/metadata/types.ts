@@ -73,6 +73,50 @@ export interface ParsedExifEntry {
   value: string;
 }
 
+export type AiDetectionVerdict =
+  | 'confirmed-ai'
+  | 'likely-ai'
+  | 'inconclusive'
+  | 'likely-authentic';
+
+export type AiSignalId =
+  | 'provenance'
+  | 'hardware-exif'
+  | 'geometry'
+  | 'noise-residual'
+  | 'chroma-correlation'
+  | 'encoder-tag';
+
+export interface AiDetectionSignal {
+  id: AiSignalId;
+  direction: 'ai' | 'authentic' | 'neutral';
+  strength: 'strong' | 'moderate' | 'minor';
+  measuredValue: string;
+}
+
+export interface PixelForensicMetrics {
+  width: number;
+  height: number;
+  sampledWidth: number;
+  sampledHeight: number;
+  smoothNoiseStd: number;
+  edgeEnergyMean: number;
+  highSaturationRatio: number;
+  rgResidualCorrelation: number;
+  dynamicRangeClippedRatio: number;
+  isAiGridResolution: boolean;
+}
+
+export interface AiDetectionReport {
+  verdict: AiDetectionVerdict;
+  aiLikelihoodScore: number;
+  signals: AiDetectionSignal[];
+  pixelMetrics?: PixelForensicMetrics;
+  detectedPlatforms: string[];
+  hasCameraHardwareExif: boolean;
+  analyzedMediaKind: 'image' | 'video';
+}
+
 export interface ProcessOptions {
   method: StripMethod;
   preserveIcc: boolean;
@@ -111,6 +155,7 @@ export interface ProcessReport {
   segmentsBefore: MetadataSegment[];
   aiHits: AiKeywordHit[];
   aiPlatforms: AiPlatformMatch[];
+  aiDetection?: AiDetectionReport;
   structuredPrompts: StructuredPromptInfo[];
   exifTags: ParsedExifEntry[];
   largeVideoWarning: boolean;

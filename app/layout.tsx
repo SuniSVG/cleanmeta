@@ -83,6 +83,8 @@ export const metadata: Metadata = {
   },
 };
 
+const EXT_GUARD_INLINE = `(function(){try{var isExt=function(s){return typeof s==='string'&&(s.indexOf('chrome-extension://')!==-1||s.indexOf('moz-extension://')!==-1);};window.addEventListener('error',function(e){if(e&&(isExt(e.filename)||(e.error&&isExt(e.error.stack)))){e.preventDefault();e.stopImmediatePropagation();}},true);var patch=function(t,fb){var d=Object.getOwnPropertyDescriptor(t,'fetch');if(d&&!d.configurable)return;if(d&&(d.writable||typeof d.set==='function'))return;var g=(d&&typeof d.get==='function'&&d.get)||fb;if(typeof g!=='function')return;var ov=null;Object.defineProperty(t,'fetch',{configurable:true,enumerable:d?d.enumerable:true,get:function(){return ov||g.call(this);},set:function(fn){if(typeof fn==='function')ov=fn;}});};var wd=Object.getOwnPropertyDescriptor(window,'fetch');var pd=typeof Window!=='undefined'&&Window.prototype?Object.getOwnPropertyDescriptor(Window.prototype,'fetch'):undefined;if(pd&&!pd.set&&typeof pd.get==='function'){if(pd.configurable)patch(Window.prototype,pd.get);if(!wd||(!wd.set&&!wd.writable&&wd.configurable))patch(window,pd.get);}else if(wd&&!wd.set&&!wd.writable&&wd.configurable){patch(window,wd.get);}}catch(_){}})();`;
+
 export default function RootLayout({
   children,
 }: {
@@ -93,11 +95,17 @@ export default function RootLayout({
       lang="vi"
       className={`${plusJakarta.variable} ${dmSans.variable} ${jetbrainsMono.variable}`}
     >
+      <head>
+        <Script
+          id="ext-guard"
+          strategy="beforeInteractive"
+          dangerouslySetInnerHTML={{ __html: EXT_GUARD_INLINE }}
+        />
+      </head>
       <body
         className="bg-slate-50 text-slate-900 font-sans antialiased selection:bg-blue-600/15 selection:text-blue-900"
         suppressHydrationWarning
       >
-        <Script src="/ext-guard.js" strategy="beforeInteractive" />
         {children}
       </body>
     </html>

@@ -2,7 +2,12 @@ export const SITE_NAME = 'CleanMeta';
 export const SONNESTRA_URL = 'https://sonnestra.io.vn';
 
 export function getSiteUrl(): string {
-  const raw = process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+  const raw =
+    process.env.APP_URL ||
+    process.env.URL ||
+    process.env.DEPLOY_PRIME_URL ||
+    process.env.NEXT_PUBLIC_APP_URL ||
+    'http://localhost:3000';
   return raw.replace(/\/+$/, '');
 }
 

@@ -15,6 +15,8 @@ import {
   FileSearch,
   Layers,
   Loader2,
+  Palette,
+  ScanSearch,
   ShieldAlert,
   Sparkles,
   Trash2,
@@ -22,7 +24,10 @@ import {
 } from 'lucide-react';
 import JSZip from 'jszip';
 import type { MetadataSegment, ProcessReport } from '@/lib/metadata/types';
+import type { CameraMetadataProfile } from '@/lib/metadata/device-presets';
 import type { Translations } from '@/lib/i18n';
+import type { StudioTranslations } from '@/lib/i18n-studio';
+import { ColorCaptureStudio } from './ColorCaptureStudio';
 import {
   formatBytes,
   formatHexOffset,
@@ -48,9 +53,12 @@ interface ForensicWorkspaceProps {
   onRemoveItem: (id: string) => void;
   onClearAll: () => void;
   t: Translations['workspace'];
+  studioT: StudioTranslations;
+  cameraProfile?: CameraMetadataProfile;
+  onAddRecapturedFile: (file: File) => void;
 }
 
-type InspectorTab = 'segments' | 'prompts' | 'exif' | 'verify';
+type InspectorTab = 'segments' | 'detector' | 'studio' | 'prompts' | 'exif' | 'verify';
 
 function isVideoFormat(format: ProcessReport['format']): boolean {
   return format === 'mp4' || format === 'mov' || format === 'webm' || format === 'mkv';
@@ -102,6 +110,9 @@ export function ForensicWorkspace({
   onRemoveItem,
   onClearAll,
   t,
+  studioT,
+  cameraProfile,
+  onAddRecapturedFile,
 }: ForensicWorkspaceProps) {
   const [activeTab, setActiveTab] = useState<InspectorTab>('segments');
   const [expandedSegmentIds, setExpandedSegmentIds] = useState<Record<string, boolean>>({});
@@ -339,6 +350,26 @@ export function ForensicWorkspace({
                   <span className="font-mono text-slate-700">Magic: {report.magicSignatureHex}</span>
                   <span aria-hidden="true">·</span>
                   <span>{t.strategies[report.strategyUsed]}</span>
+                  {report.aiDetection && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('detector')}
+                        className={`font-medium underline underline-offset-2 cursor-pointer ${
+                          report.aiDetection.verdict === 'confirmed-ai' ||
+                          report.aiDetection.verdict === 'likely-ai'
+                            ? 'text-amber-700 hover:text-amber-900'
+                            : report.aiDetection.verdict === 'likely-authentic'
+                              ? 'text-emerald-700 hover:text-emerald-900'
+                              : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        {studioT.detector.badgeLabel}:{' '}
+                        {studioT.detector.verdicts[report.aiDetection.verdict].label}
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
 
@@ -597,6 +628,34 @@ export function ForensicWorkspace({
                 >
                   <FileCheck2 className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>{t.tabVerify}</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'detector'}
+                  onClick={() => setActiveTab('detector')}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    activeTab === 'detector'
+                      ? 'bg-white text-slate-900 shadow-sm'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <ScanSearch className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>{studioT.detector.tabLabel}</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'studio'}
+                  onClick={() => setActiveTab('studio')}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    activeTab === 'studio'
+                      ? 'bg-white text-slate-900 shadow-sm'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <Palette className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>{studioT.studio.tabLabel}</span>
                 </button>
               </div>
 
@@ -872,6 +931,163 @@ export function ForensicWorkspace({
                   </table>
                 </div>
               </div>
+            )}
+
+            {activeTab === 'detector' && report.aiDetection && (
+              <div className="p-5 space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-4 border-b border-slate-100">
+                  <div className="space-y-1">
+                    <p className="text-xs font-medium text-slate-500">
+                      {studioT.detector.title} ·{' '}
+                      {report.aiDetection.analyzedMediaKind === 'video'
+                        ? studioT.detector.mediaKindVideo
+                        : studioT.detector.mediaKindImage}
+                    </p>
+                    <p
+                      className={`text-base font-display font-bold ${
+                        report.aiDetection.verdict === 'confirmed-ai'
+                          ? 'text-red-700'
+                          : report.aiDetection.verdict === 'likely-ai'
+                            ? 'text-amber-700'
+                            : report.aiDetection.verdict === 'likely-authentic'
+                              ? 'text-emerald-700'
+                              : 'text-slate-800'
+                      }`}
+                    >
+                      {studioT.detector.verdicts[report.aiDetection.verdict].label}
+                    </p>
+                    <p className="text-xs text-slate-600 max-w-2xl leading-relaxed">
+                      {studioT.detector.verdicts[report.aiDetection.verdict].desc}
+                    </p>
+                  </div>
+
+                  <div className="shrink-0 text-left sm:text-right">
+                    <p className="text-xs text-slate-500">{studioT.detector.likelihoodIndex}</p>
+                    <p className="text-2xl font-mono font-bold text-slate-900 tabular-nums">
+                      {report.aiDetection.aiLikelihoodScore}/100
+                    </p>
+                  </div>
+                </div>
+
+                <div className="overflow-x-auto border border-slate-200 rounded-lg">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead>
+                      <tr className="border-b border-slate-200 bg-slate-50 text-slate-500 font-medium">
+                        <th className="py-2.5 px-4">{studioT.detector.colSignal}</th>
+                        <th className="py-2.5 px-3">{studioT.detector.colDirection}</th>
+                        <th className="py-2.5 px-3">{studioT.detector.colStrength}</th>
+                        <th className="py-2.5 px-4">{studioT.detector.colMeasurement}</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {report.aiDetection.signals.map((sig) => (
+                        <tr key={sig.id} className="hover:bg-slate-50">
+                          <td className="py-2.5 px-4 font-medium text-slate-900">
+                            {studioT.detector.signals[sig.id]}
+                          </td>
+                          <td
+                            className={`py-2.5 px-3 font-medium whitespace-nowrap ${
+                              sig.direction === 'ai'
+                                ? 'text-amber-700'
+                                : sig.direction === 'authentic'
+                                  ? 'text-emerald-700'
+                                  : 'text-slate-500'
+                            }`}
+                          >
+                            {sig.direction === 'ai'
+                              ? studioT.detector.dirAi
+                              : sig.direction === 'authentic'
+                                ? studioT.detector.dirAuthentic
+                                : studioT.detector.dirNeutral}
+                          </td>
+                          <td className="py-2.5 px-3 text-slate-600 whitespace-nowrap">
+                            {sig.strength === 'strong'
+                              ? studioT.detector.strStrong
+                              : sig.strength === 'moderate'
+                                ? studioT.detector.strModerate
+                                : studioT.detector.strMinor}
+                          </td>
+                          <td className="py-2.5 px-4 font-mono text-slate-700">
+                            {sig.measuredValue}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {report.aiDetection.pixelMetrics && (
+                  <div className="space-y-2">
+                    <p className="text-xs font-semibold text-slate-800">
+                      {studioT.detector.pixelSummaryTitle}
+                    </p>
+                    <div className="grid grid-cols-2 sm:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 border border-slate-200 rounded-lg bg-slate-50/50">
+                      <div className="p-3">
+                        <span className="text-xs text-slate-500 block">
+                          {studioT.detector.dimLabel}
+                        </span>
+                        <span className="text-sm font-mono font-semibold text-slate-900 tabular-nums">
+                          {report.aiDetection.pixelMetrics.width}×
+                          {report.aiDetection.pixelMetrics.height}
+                        </span>
+                        <span className="text-[11px] text-slate-500 block">
+                          {report.aiDetection.pixelMetrics.isAiGridResolution
+                            ? studioT.detector.aiGridYes
+                            : studioT.detector.aiGridNo}
+                        </span>
+                      </div>
+                      <div className="p-3">
+                        <span className="text-xs text-slate-500 block">
+                          {studioT.detector.noiseFloorLabel}
+                        </span>
+                        <span className="text-sm font-mono font-semibold text-slate-900 tabular-nums">
+                          {report.aiDetection.pixelMetrics.smoothNoiseStd}
+                        </span>
+                      </div>
+                      <div className="p-3">
+                        <span className="text-xs text-slate-500 block">
+                          {studioT.detector.edgeEnergyLabel}
+                        </span>
+                        <span className="text-sm font-mono font-semibold text-slate-900 tabular-nums">
+                          {report.aiDetection.pixelMetrics.edgeEnergyMean}
+                        </span>
+                      </div>
+                      <div className="p-3">
+                        <span className="text-xs text-slate-500 block">
+                          {studioT.detector.highSatLabel}
+                        </span>
+                        <span className="text-sm font-mono font-semibold text-slate-900 tabular-nums">
+                          {(report.aiDetection.pixelMetrics.highSaturationRatio * 100).toFixed(1)}%
+                        </span>
+                      </div>
+                      <div className="p-3">
+                        <span className="text-xs text-slate-500 block">
+                          {studioT.detector.rgCorrLabel}
+                        </span>
+                        <span className="text-sm font-mono font-semibold text-slate-900 tabular-nums">
+                          {report.aiDetection.pixelMetrics.rgResidualCorrelation}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                <p className="text-xs text-slate-500 leading-relaxed">
+                  {studioT.detector.disclaimer}
+                </p>
+              </div>
+            )}
+
+            {activeTab === 'studio' && (
+              <ColorCaptureStudio
+                key={selectedItem.id}
+                sourceBlob={selectedItem.file}
+                filename={selectedItem.file.name}
+                isVideo={isVideoFormat(report.format)}
+                cameraProfile={cameraProfile}
+                onAddRecapturedFile={onAddRecapturedFile}
+                t={studioT.studio}
+              />
             )}
           </div>
         ) : null}

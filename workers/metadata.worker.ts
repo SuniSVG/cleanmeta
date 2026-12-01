@@ -14,6 +14,10 @@ import {
   mergeAiPlatformMatches,
   scanTextForAiKeywords,
 } from '../lib/metadata/ai-keywords';
+import {
+  analyzeImagePixelsInWorker,
+  buildAiDetectionReport,
+} from '../lib/metadata/ai-detector';
 import type {
   AiKeywordHit,
   AiPlatformMatch,
@@ -216,6 +220,18 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
       post({ id, status: 'progress', stage: 'Xác minh lại cấu trúc sau khi xử lý...', percent: 92 });
       const verification = await verifyCleanedOutput(finalBlob, magic.format, magic.mimeType, options, injected);
 
+      const mergedHits = dedupeAiHits([...mp4Res.aiHits, ...exifAiHits]);
+      const mergedPlatforms = mergeAiPlatformMatches([...mp4Res.aiPlatforms, ...exifPlatforms]);
+      const aiDetection = buildAiDetectionReport({
+        format: magic.format,
+        exifTags,
+        aiHits: mergedHits,
+        aiPlatforms: mergedPlatforms,
+        structuredPrompts: mp4Res.structuredPrompts,
+        segments: mp4Res.segments,
+        warnings,
+      });
+
       const report: ProcessReport = {
         format: magic.format,
         formatLabel: magic.formatLabel,
@@ -228,8 +244,9 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
         bytesRemoved: Math.max(0, file.size - mp4Res.cleanedBlob.size),
         metadataBytesFound: mp4Res.metadataBytesFound,
         segmentsBefore: mp4Res.segments,
-        aiHits: dedupeAiHits([...mp4Res.aiHits, ...exifAiHits]),
-        aiPlatforms: mergeAiPlatformMatches([...mp4Res.aiPlatforms, ...exifPlatforms]),
+        aiHits: mergedHits,
+        aiPlatforms: mergedPlatforms,
+        aiDetection,
         structuredPrompts: mp4Res.structuredPrompts,
         exifTags,
         largeVideoWarning,
@@ -253,6 +270,18 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
       post({ id, status: 'progress', stage: 'Xác minh lại cấu trúc sau khi xử lý...', percent: 92 });
       const verification = await verifyCleanedOutput(finalBlob, magic.format, magic.mimeType, options, injected);
 
+      const mergedHits = dedupeAiHits([...ebmlRes.aiHits, ...exifAiHits]);
+      const mergedPlatforms = mergeAiPlatformMatches([...ebmlRes.aiPlatforms, ...exifPlatforms]);
+      const aiDetection = buildAiDetectionReport({
+        format: magic.format,
+        exifTags,
+        aiHits: mergedHits,
+        aiPlatforms: mergedPlatforms,
+        structuredPrompts: [],
+        segments: ebmlRes.segments,
+        warnings,
+      });
+
       const report: ProcessReport = {
         format: magic.format,
         formatLabel: magic.formatLabel,
@@ -265,8 +294,9 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
         bytesRemoved: Math.max(0, file.size - ebmlRes.cleanedBlob.size),
         metadataBytesFound: ebmlRes.metadataBytesFound,
         segmentsBefore: ebmlRes.segments,
-        aiHits: dedupeAiHits([...ebmlRes.aiHits, ...exifAiHits]),
-        aiPlatforms: mergeAiPlatformMatches([...ebmlRes.aiPlatforms, ...exifPlatforms]),
+        aiHits: mergedHits,
+        aiPlatforms: mergedPlatforms,
+        aiDetection,
         structuredPrompts: [],
         exifTags,
         largeVideoWarning,
@@ -340,6 +370,19 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
 
       post({ id, status: 'progress', stage: 'Quét xác minh tệp đầu ra...', percent: 90 });
       const verification = await verifyCleanedOutput(finalBlob, magic.format, magic.mimeType, options, injected);
+      const pixelMetrics = await analyzeImagePixelsInWorker(file);
+      const mergedHits = dedupeAiHits([...segHits, ...exifAiHits]);
+      const mergedPlatforms = mergeAiPlatformMatches([...segPlatforms, ...exifPlatforms]);
+      const aiDetection = buildAiDetectionReport({
+        format: magic.format,
+        exifTags,
+        aiHits: mergedHits,
+        aiPlatforms: mergedPlatforms,
+        structuredPrompts,
+        segments,
+        pixelMetrics,
+        warnings,
+      });
 
       const report: ProcessReport = {
         format: magic.format,
@@ -353,8 +396,9 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
         bytesRemoved: Math.max(0, file.size - strippedBlob.size),
         metadataBytesFound,
         segmentsBefore: segments,
-        aiHits: dedupeAiHits([...segHits, ...exifAiHits]),
-        aiPlatforms: mergeAiPlatformMatches([...segPlatforms, ...exifPlatforms]),
+        aiHits: mergedHits,
+        aiPlatforms: mergedPlatforms,
+        aiDetection,
         structuredPrompts,
         exifTags,
         largeVideoWarning: false,
@@ -438,6 +482,19 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
       const metadataBytesFound = preSegments
         .filter((s) => s.action === 'removed')
         .reduce((acc, s) => acc + s.size, 0);
+      const pixelMetrics = await analyzeImagePixelsInWorker(file);
+      const mergedHits = dedupeAiHits(preHits);
+      const mergedPlatforms = mergeAiPlatformMatches(prePlatforms);
+      const aiDetection = buildAiDetectionReport({
+        format: magic.format,
+        exifTags,
+        aiHits: mergedHits,
+        aiPlatforms: mergedPlatforms,
+        structuredPrompts: prePrompts,
+        segments: preSegments,
+        pixelMetrics,
+        warnings,
+      });
 
       const report: ProcessReport = {
         format: magic.format,
@@ -455,8 +512,9 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
             ? { ...s, action: 'removed' }
             : s
         ),
-        aiHits: dedupeAiHits(preHits),
-        aiPlatforms: mergeAiPlatformMatches(prePlatforms),
+        aiHits: mergedHits,
+        aiPlatforms: mergedPlatforms,
+        aiDetection,
         structuredPrompts: prePrompts,
         exifTags,
         largeVideoWarning: false,

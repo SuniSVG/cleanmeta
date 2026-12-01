@@ -2,6 +2,7 @@
 
 import { useState, type DragEvent } from 'react';
 import {
+  Camera,
   ExternalLink,
   FileImage,
   FileVideo,
@@ -18,6 +19,8 @@ interface FileDropzoneProps {
   onFilesAdded: (files: File[]) => void;
   onGenerateSample: (kind: 'jpeg' | 'png' | 'mp4' | 'webm') => void;
   onPickFiles: () => void;
+  onOpenCamera: () => void;
+  capturePhotoLabel: string;
   options: ProcessOptions;
   onOptionsChange: (next: ProcessOptions) => void;
   isGeneratingSample: string | null;
@@ -36,6 +39,8 @@ export function FileDropzone({
   onFilesAdded,
   onGenerateSample,
   onPickFiles,
+  onOpenCamera,
+  capturePhotoLabel,
   options,
   onOptionsChange,
   isGeneratingSample,
@@ -128,14 +133,24 @@ export function FileDropzone({
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={onPickFiles}
-              className="inline-flex items-center justify-center gap-2.5 px-5 py-3 text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <UploadCloud className="w-4 h-4" aria-hidden="true" />
-              <span>{t.ctaButton}</span>
-            </button>
+            <div className="flex flex-wrap items-center justify-center lg:justify-end gap-2">
+              <button
+                type="button"
+                onClick={onPickFiles}
+                className="inline-flex items-center justify-center gap-2.5 px-5 py-3 text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <UploadCloud className="w-4 h-4" aria-hidden="true" />
+                <span>{t.ctaButton}</span>
+              </button>
+              <button
+                type="button"
+                onClick={onOpenCamera}
+                className="inline-flex items-center justify-center gap-2 px-4 py-3 text-sm font-medium text-slate-800 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Camera className="w-4 h-4 text-slate-600" aria-hidden="true" />
+                <span>{capturePhotoLabel}</span>
+              </button>
+            </div>
             <p className="text-xs text-slate-500 text-center lg:text-right">
               {t.supportedFormats}
             </p>

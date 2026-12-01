@@ -8,7 +8,9 @@ import { FileDropzone } from './FileDropzone';
 import { CameraProfilePanel } from './CameraProfilePanel';
 import { ForensicWorkspace, type ProcessedFileItem } from './ForensicWorkspace';
 import { ReferenceSections } from './ReferenceSections';
+import { WebcamCaptureModal } from './WebcamCaptureModal';
 import { TRANSLATIONS, type Locale } from '@/lib/i18n';
+import { STUDIO_TRANSLATIONS } from '@/lib/i18n-studio';
 import { SONNESTRA_URL } from '@/lib/seo';
 import {
   generateSampleJpegFile,
@@ -20,7 +22,11 @@ import {
   createDefaultCameraProfile,
   type CameraMetadataProfile,
 } from '@/lib/metadata/device-presets';
-import { stripImageViaMainCanvas } from '@/lib/metadata/main-canvas';
+import {
+  analyzeVideoFrameOnMainThread,
+  stripImageViaMainCanvas,
+} from '@/lib/metadata/main-canvas';
+import { buildAiDetectionReport } from '@/lib/metadata/ai-detector';
 import { injectCameraMetadataToCleanedBlob } from '@/lib/metadata/exif-xmp-builder';
 import { parseExifTagsSafe } from '@/lib/metadata/exifr-helper';
 import type { ProcessOptions, ProcessReport, WorkerResponse } from '@/lib/metadata/types';
@@ -58,6 +64,7 @@ export function MetadataWorkbench() {
     getServerLocaleSnapshot
   );
   const t = TRANSLATIONS[locale];
+  const studioT = STUDIO_TRANSLATIONS[locale];
 
   const handleLocaleChange = useCallback((next: Locale) => {
     try {
@@ -81,6 +88,7 @@ export function MetadataWorkbench() {
     cameraProfile: createDefaultCameraProfile(),
   }));
   const [isGeneratingSample, setIsGeneratingSample] = useState<string | null>(null);
+  const [isCameraOpen, setIsCameraOpen] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const workerRef = useRef<Worker | null>(null);
@@ -125,6 +133,12 @@ export function MetadataWorkbench() {
       }
 
       if (msg.status === 'done') {
+        const isVideo =
+          msg.report.format === 'mp4' ||
+          msg.report.format === 'mov' ||
+          msg.report.format === 'webm' ||
+          msg.report.format === 'mkv';
+
         setItems((prev) =>
           prev.map((it) =>
             it.id === msg.id
@@ -139,6 +153,32 @@ export function MetadataWorkbench() {
               : it
           )
         );
+
+        // Enrich video AI detection report with keyframe pixel/geometry forensics
+        if (isVideo) {
+          const targetItem = itemsRef.current.find((i) => i.id === msg.id);
+          const sourceBlob = targetItem?.file ?? msg.cleanedBlob;
+          analyzeVideoFrameOnMainThread(sourceBlob).then((pixelMetrics) => {
+            if (!pixelMetrics) return;
+            const enriched = buildAiDetectionReport({
+              format: msg.report.format,
+              exifTags: msg.report.exifTags,
+              aiHits: msg.report.aiHits,
+              aiPlatforms: msg.report.aiPlatforms,
+              structuredPrompts: msg.report.structuredPrompts,
+              segments: msg.report.segmentsBefore,
+              pixelMetrics,
+              warnings: msg.report.warnings,
+            });
+            setItems((prev) =>
+              prev.map((it) =>
+                it.id === msg.id && it.report
+                  ? { ...it, report: { ...it.report, aiDetection: enriched } }
+                  : it
+              )
+            );
+          });
+        }
         return;
       }
 
@@ -146,7 +186,10 @@ export function MetadataWorkbench() {
         const targetItem = itemsRef.current.find((i) => i.id === msg.id);
         if (!targetItem) return;
         try {
-          const { blob, targetMime } = await stripImageViaMainCanvas(targetItem.file, msg.format);
+          const { blob, targetMime, pixelMetrics } = await stripImageViaMainCanvas(
+            targetItem.file,
+            msg.format
+          );
           const camProf = optionsRef.current.cameraProfile;
           let finalBlob = blob;
           let injected = false;
@@ -164,6 +207,16 @@ export function MetadataWorkbench() {
             ...extraWarnings,
             `Đã vẽ lại ảnh qua HTMLCanvasElement trên luồng chính và xuất ra ${targetMime.split('/')[1].toUpperCase()} sạch metadata gốc.`,
           ];
+          const aiDetection = buildAiDetectionReport({
+            format: msg.format,
+            exifTags: msg.exifTags,
+            aiHits: msg.aiHits,
+            aiPlatforms: msg.aiPlatforms,
+            structuredPrompts: msg.structuredPrompts,
+            segments: msg.segmentsBefore,
+            pixelMetrics,
+            warnings,
+          });
           const report: ProcessReport = {
             format: msg.format,
             formatLabel: msg.format.toUpperCase(),
@@ -180,6 +233,7 @@ export function MetadataWorkbench() {
             segmentsBefore: msg.segmentsBefore,
             aiHits: msg.aiHits,
             aiPlatforms: msg.aiPlatforms,
+            aiDetection,
             structuredPrompts: msg.structuredPrompts,
             exifTags: msg.exifTags,
             largeVideoWarning: false,
@@ -385,6 +439,8 @@ export function MetadataWorkbench() {
           onFilesAdded={handleFilesAdded}
           onGenerateSample={handleGenerateSample}
           onPickFiles={handlePickFiles}
+          onOpenCamera={() => setIsCameraOpen(true)}
+          capturePhotoLabel={studioT.capturePhotoBtn}
           options={options}
           onOptionsChange={handleOptionsChange}
           isGeneratingSample={isGeneratingSample}
@@ -413,11 +469,22 @@ export function MetadataWorkbench() {
             onRemoveItem={handleRemoveItem}
             onClearAll={handleClearAll}
             t={t.workspace}
+            studioT={studioT}
+            cameraProfile={options.cameraProfile}
+            onAddRecapturedFile={(file) => handleFilesAdded([file])}
           />
         </motion.div>
 
         <ReferenceSections t={t.refs} />
       </main>
+
+      <WebcamCaptureModal
+        open={isCameraOpen}
+        onClose={() => setIsCameraOpen(false)}
+        onCaptureFile={(file) => handleFilesAdded([file])}
+        t={studioT.cameraModal}
+        presetsT={studioT.studio.presets}
+      />
 
       <footer className="border-t border-slate-200 bg-white mt-12">
         <div className="max-w-[1360px] mx-auto px-4 sm:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
