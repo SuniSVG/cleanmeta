@@ -1,6 +1,8 @@
+
 import type { Metadata } from 'next';
 import Script from 'next/script';
-import { Plus_Jakarta_Sans, DM_Sans, JetBrains_Mono } from 'next/font/google';
+import localFont from 'next/font/local';
+
 import {
   SEO_DESCRIPTION,
   SEO_KEYWORDS,
@@ -9,27 +11,29 @@ import {
   SONNESTRA_URL,
   getSiteUrl,
 } from '@/lib/seo';
+
 import './globals.css';
 
-const plusJakarta = Plus_Jakarta_Sans({
-  subsets: ['latin', 'vietnamese'],
-  weight: ['500', '600', '700'],
-  variable: '--font-display',
+// Local fonts: không phụ thuộc Google Fonts khi Netlify build
+const plusJakarta = localFont({
+  src: './fonts/PlusJakartaSans-Variable.woff2',
+  variable: '--font-display-custom',
   display: 'swap',
+  weight: '400 800',
 });
 
-const dmSans = DM_Sans({
-  subsets: ['latin', 'latin-ext'],
-  weight: ['400', '500', '600'],
-  variable: '--font-sans',
+const dmSans = localFont({
+  src: './fonts/DMSans-Variable.woff2',
+  variable: '--font-sans-custom',
   display: 'swap',
+  weight: '400 700',
 });
 
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ['latin', 'vietnamese'],
-  weight: ['400', '500', '600'],
-  variable: '--font-mono',
+const jetbrainsMono = localFont({
+  src: './fonts/JetBrainsMono-Variable.woff2',
+  variable: '--font-mono-custom',
   display: 'swap',
+  weight: '100 800',
 });
 
 const siteUrl = getSiteUrl();
@@ -102,6 +106,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: EXT_GUARD_INLINE }}
         />
       </head>
+
       <body
         className="bg-slate-50 text-slate-900 font-sans antialiased selection:bg-blue-600/15 selection:text-blue-900"
         suppressHydrationWarning
