@@ -1,7 +1,6 @@
-
 import type { Metadata } from 'next';
 import Script from 'next/script';
-import localFont from 'next/font/local';
+import { DM_Sans, JetBrains_Mono, Plus_Jakarta_Sans } from 'next/font/google';
 
 import {
   SEO_DESCRIPTION,
@@ -14,26 +13,23 @@ import {
 
 import './globals.css';
 
-// Local fonts: không phụ thuộc Google Fonts khi Netlify build
-const plusJakarta = localFont({
-  src: './fonts/PlusJakartaSans-Variable.woff2',
+// Google Fonts được tải lúc build (next/font tự host file, không request từ trình duyệt)
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ['latin', 'vietnamese'],
   variable: '--font-display-custom',
   display: 'swap',
-  weight: '400 800',
 });
 
-const dmSans = localFont({
-  src: './fonts/DMSans-Variable.woff2',
+const dmSans = DM_Sans({
+  subsets: ['latin', 'vietnamese'],
   variable: '--font-sans-custom',
   display: 'swap',
-  weight: '400 700',
 });
 
-const jetbrainsMono = localFont({
-  src: './fonts/JetBrainsMono-Variable.woff2',
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ['latin', 'vietnamese'],
   variable: '--font-mono-custom',
   display: 'swap',
-  weight: '100 800',
 });
 
 const siteUrl = getSiteUrl();
