@@ -1,0 +1,6 @@
+{
+  "name": "CleanMeta",
+  "description": "Công cụ kiểm tra và xóa metadata AI ở mức byte (JPEG, PNG, WebP, MP4/MOV) trực tiếp trên trình duyệt.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

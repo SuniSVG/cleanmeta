@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chest Check · Kiểm tra rương Live</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-1: #0b0d14;
+    --bg-2: #14101f;
+    --glass: rgba(255,255,255,.04);
+    --glass-strong: rgba(255,255,255,.07);
+    --line: rgba(255,255,255,.08);
+    --text: #f2efe6;
+    --muted: #8f8aa0;
+    --gold: #ffc857;
+    --gold-2: #ff9a3c;
+    --mint: #3ee6a8;
+    --rose: #ff6b8a;
+    --violet: #8b7bff;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font-family: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--text);
+    background:
+      radial-gradient(900px 500px at 10% -10%, rgba(139,123,255,.18), transparent 60%),
+      radial-gradient(800px 500px at 110% 10%, rgba(255,200,87,.14), transparent 60%),
+      linear-gradient(180deg, var(--bg-2), var(--bg-1));
+    background-attachment: fixed;
+    -webkit-font-smoothing: antialiased;
+  }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 18px 64px; }
+
+  /* Header */
+  header { display: flex; align-items: center; gap: 14px; margin-bottom: 24px; }
+  .logo {
+    width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center;
+    background: linear-gradient(135deg, var(--gold), var(--gold-2));
+    box-shadow: 0 10px 30px rgba(255,154,60,.35), inset 0 1px 0 rgba(255,255,255,.4);
+  }
+  .logo svg { width: 30px; height: 30px; }
+  h1 { font-size: 22px; font-weight: 800; margin: 0; letter-spacing: -.01em; }
+  .subtitle { color: var(--muted); font-size: 14px; margin-top: 2px; }
+
+  /* Cards */
+  .card {
+    background: var(--glass);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 18px;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 20px 50px -20px rgba(0,0,0,.6);
+  }
+  .card-title { font-size: 13px; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); font-weight: 600; margin: 0 0 14px; }
+
+  /* Form */
+  form { display: flex; gap: 10px; flex-wrap: wrap; }
+  .input-wrap { position: relative; flex: 1; min-width: 220px; }
+  .input-wrap::before {
+    content: "@"; position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+    color: var(--gold); font-weight: 700; pointer-events: none;
+  }
+  input {
+    width: 100%; padding: 13px 14px 13px 32px; border-radius: 12px;
+    border: 1px solid var(--line); background: rgba(0,0,0,.35); color: var(--text);
+    font: inherit; font-size: 15px; transition: border-color .2s, box-shadow .2s;
+  }
+  input::placeholder { color: #6b6680; }
+  input:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 4px rgba(255,200,87,.15); }
+
+  button {
+    font: inherit; font-weight: 700; font-size: 14px; padding: 13px 18px; border-radius: 12px;
+    border: 0; cursor: pointer; color: #1a1408; background: linear-gradient(135deg, var(--gold), var(--gold-2));
+    box-shadow: 0 8px 20px -8px rgba(255,154,60,.6);
+    transition: transform .15s ease, filter .15s ease, opacity .2s;
+  }
+  button:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.05); }
+  button:active:not(:disabled) { transform: translateY(0); }
+  button.ghost { background: var(--glass-strong); color: var(--text); box-shadow: none; border: 1px solid var(--line); }
+  button:disabled { opacity: .4; cursor: default; box-shadow: none; }
+
+  /* Status */
+  #status { margin-top: 16px; color: var(--muted); font-size: 14px; min-height: 22px; }
+  .err { color: var(--rose); font-size: 14px; margin-top: 10px; min-height: 0; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px;
+    font-size: 12px; font-weight: 700; letter-spacing: .06em; vertical-align: middle;
+  }
+  .badge.live { background: rgba(62,230,168,.12); color: var(--mint); border: 1px solid rgba(62,230,168,.3); }
+  .badge.off { background: rgba(255,107,138,.12); color: var(--rose); border: 1px solid rgba(255,107,138,.3); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .badge.live .dot { animation: pulse 1.6s infinite; }
+  @keyframes pulse { 0%{box-shadow:0 0 0 0 rgba(62,230,168,.7)} 70%{box-shadow:0 0 0 10px rgba(62,230,168,0)} 100%{box-shadow:0 0 0 0 rgba(62,230,168,0)} }
+
+  /* Stats */
+  .stats { display: grid; grid-template-columns: 1fr 1fr 1.1fr; gap: 14px; align-items: center; }
+  .stat { background: rgba(0,0,0,.25); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+  .stat-label { font-size: 12px; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; font-weight: 600; }
+  .stat-value { font-size: 34px; font-weight: 800; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .stat-value.gold { background: linear-gradient(120deg, var(--gold), var(--gold-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .bump { animation: bump .45s ease; }
+  @keyframes bump { 0%{transform:scale(1)} 40%{transform:scale(1.18)} 100%{transform:scale(1)} }
+
+  .ring-wrap { display: flex; align-items: center; gap: 14px; }
+  .ring { width: 88px; height: 88px; flex: 0 0 88px; }
+  .ring circle { fill: none; stroke-width: 9; }
+  .ring .track { stroke: rgba(255,255,255,.08); }
+  .ring .fill { stroke: url(#grad); stroke-linecap: round; transition: stroke-dashoffset .8s cubic-bezier(.2,.8,.2,1); transform: rotate(-90deg); transform-origin: 50% 50%; }
+  .ring-text { font-size: 18px; font-weight: 800; }
+
+  .note { color: var(--muted); font-size: 12px; line-height: 1.6; margin-top: 14px; }
+  .meta { color: var(--muted); font-size: 13px; margin-top: 12px; min-height: 18px; }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; margin: 0 -6px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 11px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
+  tbody tr { transition: background .2s; }
+  tbody tr:hover { background: rgba(255,255,255,.03); }
+  tbody tr.new { animation: slideIn .5s cubic-bezier(.2,.8,.2,1); background: rgba(255,200,87,.08); }
+  @keyframes slideIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+  .room-cell .sub { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .empty { color: var(--muted); text-align: center; padding: 22px 0 !important; }
+  .chip { display: inline-block; padding: 3px 9px; border-radius: 8px; background: rgba(255,200,87,.12); color: var(--gold); font-weight: 700; }
+
+  .section-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+  .section-head .card-title { margin: 0; }
+
+  @media (max-width: 640px) {
+    .stats { grid-template-columns: 1fr 1fr; }
+    .stat-value { font-size: 26px; }
+    .ring-wrap { grid-column: 1 / -1; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 32 32" fill="none" stroke="#1a1408" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="4" y="12" width="24" height="15" rx="3"/>
+        <path d="M4 17h24"/>
+        <path d="M7 12V9a9 9 0 0 1 18 0v3"/>
+        <circle cx="16" cy="18.5" r="1.8" fill="#1a1408"/>
+      </svg>
+    </div>
+    <div>
+      <h1>Chest Check</h1>
+      <div class="subtitle">Kiểm tra rương nhận xu trong phòng TikTok Live</div>
+    </div>
+  </header>
+
+  <section class="card">
+    <p class="card-title">Phòng cần kiểm tra</p>
+    <form id="f">
+      <div class="input-wrap">
+        <input id="user" placeholder="tenphong" autocomplete="off" required>
+      </div>
+      <button id="btnCheck" type="button" class="ghost">Kiểm tra live</button>
+      <button id="btnWatch" type="submit">Theo dõi rương</button>
+      <button id="btnStop" type="button" class="ghost" disabled>Dừng</button>
+    </form>
+    <div id="status">Nhập username rồi bấm “Kiểm tra live” hoặc “Theo dõi rương”.</div>
+    <div id="err" class="err"></div>
+  </section>
+
+  <section class="card">
+    <p class="card-title">Trực tiếp</p>
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-label">Người đang xem</div>
+        <div class="stat-value" id="viewers">—</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Rương đã thấy</div>
+        <div class="stat-value gold" id="count">0</div>
+      </div>
+      <div class="stat ring-wrap">
+        <svg class="ring" viewBox="0 0 88 88" aria-hidden="true">
+          <defs>
+            <linearGradient id="grad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#ffc857"/>
+              <stop offset="100%" stop-color="#ff9a3c"/>
+            </linearGradient>
+          </defs>
+          <circle class="track" cx="44" cy="44" r="36"/>
+          <circle class="fill" id="ringFill" cx="44" cy="44" r="36" stroke-dasharray="226.19" stroke-dashoffset="226.19"/>
+        </svg>
+        <div>
+          <div class="stat-label">Xác suất nhặt ≥1</div>
+          <div class="ring-text" id="prob">—</div>
+        </div>
+      </div>
+    </div>
+    <div class="meta" id="meta"></div>
+    <p class="note">
+      Ước tính: với mỗi rương, xác suất một người xem được nhận = số người nhận rương ÷ số người đang xem lúc đó (tối đa 100%). Các rương được coi là độc lập, phân phối ngẫu nhiên đều. Đây là mô hình giả định, không phải số liệu chính thức của TikTok.
+    </p>
+  </section>
+
+  <section class="card">
+    <div class="section-head">
+      <p class="card-title">Rương trong buổi hiện tại</p>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Người gửi</th><th>Giá trị</th><th>Số người nhận</th><th>Người xem lúc đó</th><th>Giờ</th></tr></thead>
+        <tbody id="rows"><tr><td colspan="6" class="empty">Chưa có sự kiện.</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="section-head">
+      <p class="card-title">Lịch sử các buổi live</p>
+      <button id="btnHistory" type="button" class="ghost">Tải lại</button>
+    </div>
+    <p class="note" style="margin-top:0">Hiển thị theo username đang nhập; để trống ô để xem tất cả.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Bắt đầu</th><th>Phòng</th><th>Đỉnh người xem</th><th>Rương</th><th>Xác suất</th></tr></thead>
+        <tbody id="history"><tr><td colspan="5" class="empty">Đang tải...</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const RING_LEN = 2 * Math.PI * 36; // 226.19
+  let es = null;
+  let count = 0;
+  let latestViewers = null;
+  let missProduct = 1; // Π(1 - p_i)
+
+  function setRing(p) {
+    const v = p == null ? 0 : Math.max(0, Math.min(1, p));
+    $("ringFill").style.strokeDashoffset = String(RING_LEN * (1 - v));
+  }
+
+  function updateProb() {
+    if (count > 0) {
+      const p = 1 - missProduct;
+      $("prob").textContent = (p * 100).toFixed(1) + "%";
+      setRing(p);
+    } else {
+      $("prob").textContent = "—";
+      setRing(0);
+    }
+  }
+
+  function addChestProb(peopleCount, viewersAtChest) {
+    const viewers = viewersAtChest ?? latestViewers;
+    if (!viewers || !peopleCount) return;
+    const p = Math.min(1, peopleCount / viewers);
+    missProduct *= (1 - p);
+    updateProb();
+  }
+
+  function bump(id) {
+    const el = $(id);
+    el.classList.remove("bump");
+    void el.offsetWidth;
+    el.classList.add("bump");
+  }
+
+  function setErr(msg) { $("err").textContent = msg || ""; }
+  function setStatus(html) { $("status").innerHTML = html; }
+  function esc(s) { return String(s ?? "—").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+  function userVal() {
+    return $("user").value.trim().replace(/^@/, "");
+  }
+
+  function setRunning(running) {
+    $("btnWatch").disabled = running;
+    $("btnCheck").disabled = running;
+    $("btnStop").disabled = !running;
+  }
+
+  $("btnCheck").addEventListener("click", async () => {
+    const u = userVal();
+    if (!u) return setErr("Nhập username trước.");
+    setErr("");
+    setStatus("Đang kiểm tra...");
+    try {
+      const r = await fetch("/api/status?user=" + encodeURIComponent(u));
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || "Lỗi không xác định");
+      setStatus(
+        (d.isLive
+          ? '<span class="badge live"><span class="dot"></span>ĐANG LIVE</span>'
+          : '<span class="badge off"><span class="dot"></span>KHÔNG LIVE</span>') +
+        ` <span style="margin-left:6px">${esc(d.title || "")}</span>`
+      );
+    } catch (e) {
+      setStatus("");
+      setErr("Không kiểm tra được: " + e.message);
+    }
+  });
+
+  $("f").addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const u = userVal();
+    if (!u) return setErr("Nhập username trước.");
+    stop(false);
+    setErr("");
+    count = 0;
+    latestViewers = null;
+    missProduct = 1;
+    $("count").textContent = "0";
+    $("viewers").textContent = "—";
+    $("meta").textContent = "";
+    updateProb();
+    $("rows").innerHTML = '<tr><td colspan="6" class="empty">Đang chờ rương...</td></tr>';
+    setStatus("Đang kết nối tới phòng...");
+    setRunning(true);
+
+    es = new EventSource("/api/watch?user=" + encodeURIComponent(u));
+    es.addEventListener("connected", (e) => {
+      const d = JSON.parse(e.data);
+      setStatus('<span class="badge live"><span class="dot"></span>ĐÃ KẾT NỐI</span> <span style="margin-left:6px">room ' + esc(d.roomId) + ' · đang chờ rương...</span>');
+    });
+    es.addEventListener("viewers", (e) => {
+      const d = JSON.parse(e.data);
+      latestViewers = d.viewers;
+      $("viewers").textContent = d.viewers.toLocaleString("vi-VN");
+      bump("viewers");
+    });
+    es.addEventListener("chest", (e) => {
+      const d = JSON.parse(e.data);
+      count = d.index;
+      $("count").textContent = count;
+      bump("count");
+      addChestProb(d.peopleCount, d.viewersAtChest);
+      const tr = document.createElement("tr");
+      tr.className = "new";
+      tr.innerHTML = `<td><span class="chip">${d.index}</span></td><td>${esc(d.sender)}</td><td>${esc(d.diamondCount)}</td><td>${esc(d.peopleCount)}</td><td>${esc(d.viewersAtChest)}</td><td>${new Date(d.time).toLocaleTimeString("vi-VN")}</td>`;
+      const body = $("rows");
+      if (body.querySelector("td.empty")) body.innerHTML = "";
+      body.prepend(tr);
+    });
+    es.addEventListener("ended", () => {
+      setStatus('<span class="badge off"><span class="dot"></span>PHÒNG ĐÃ KẾT THÚC</span>');
+      stop(false);
+    });
+    es.addEventListener("disconnected", (e) => {
+      const d = JSON.parse(e.data);
+      $("meta").textContent = "Tổng rương trong buổi: " + d.chestCount;
+      stop(false);
+    });
+    es.addEventListener("error_msg", (e) => {
+      const d = JSON.parse(e.data);
+      setErr("Lỗi: " + d.message);
+    });
+    es.onerror = () => {
+      setErr("Mất kết nối với máy chủ.");
+      stop(false);
+    };
+  });
+
+  $("btnStop").addEventListener("click", () => stop(true));
+
+  function stop(userStopped) {
+    if (es) { es.close(); es = null; }
+    setRunning(false);
+    if (userStopped) setStatus("Đã dừng theo dõi. Tổng rương: " + count);
+    loadHistory();
+  }
+
+  function pct(p) { return p == null ? "—" : (p * 100).toFixed(1) + "%"; }
+  function fmtTime(iso) { return iso ? new Date(iso).toLocaleString("vi-VN") : "—"; }
+
+  async function loadHistory() {
+    const u = userVal();
+    const url = "/api/history" + (u ? "?user=" + encodeURIComponent(u) : "");
+    try {
+      const r = await fetch(url);
+      const list = await r.json();
+      const body = $("history");
+      if (!list.length) {
+        body.innerHTML = '<tr><td colspan="5" class="empty">Chưa có buổi live nào được lưu.</td></tr>';
+        return;
+      }
+      body.innerHTML = list.map(s => `<tr>
+        <td>${esc(fmtTime(s.startedAt))}</td>
+        <td class="room-cell">${esc(s.user)}<span class="sub">room ${esc(s.roomId)}</span></td>
+        <td>${esc(s.peakViewers)}</td>
+        <td><span class="chip">${esc(s.chestCount)}</span></td>
+        <td>${pct(s.probability)}</td>
+      </tr>`).join("");
+    } catch (e) {
+      $("history").innerHTML = '<tr><td colspan="5" class="err">Không tải được lịch sử: ' + esc(e.message) + '</td></tr>';
+    }
+  }
+
+  $("btnHistory").addEventListener("click", loadHistory);
+  updateProb();
+  loadHistory();
+</script>
+</body>
+</html>
